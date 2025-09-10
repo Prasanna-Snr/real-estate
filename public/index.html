@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Nepal Real Estate Blockchain</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      --bg: #0b1020;
+      --card: #111833;
+      --muted: #9db0c9;
+      --text: #eef3ff;
+      --line: #243055;
+      --accent: #2e5cff;
+      --accent-weak: #2e5cff26;
+      --danger: #ff6161;
+      --ok: #4caf50;
+      --radius: 14px;
+      --pad: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, Helvetica, sans-serif;
+      line-height: 1.5;
+    }
+    header {
+      position: sticky; top: 0; z-index: 2;
+      padding: 18px var(--pad);
+      background: linear-gradient(180deg, rgba(11,16,32,0.95), rgba(11,16,32,0.6), rgba(11,16,32,0));
+      border-bottom: 1px solid var(--line);
+      backdrop-filter: blur(6px);
+    }
+    header h1 { margin: 0 0 4px; font-size: 22px; }
+    header .sub { color: var(--muted); font-size: 14px; }
+    main {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 16px;
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 900px) {
+      main { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: var(--pad);
+      box-shadow: 0 4px 14px rgba(0,0,0,0.35);
+    }
+    h3 { margin: 4px 0 10px; font-size: 18px; }
+    .muted { color: var(--muted); font-size: 13px; }
+
+    /* Table */
+    table { width: 100%; border-collapse: collapse; }
+    thead th {
+      text-align: left;
+      font-weight: 600;
+      color: var(--muted);
+      border-bottom: 1px solid var(--line);
+      padding: 8px 6px;
+      font-size: 14px;
+    }
+    tbody td {
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      padding: 10px 6px;
+      font-size: 14px;
+    }
+    tbody tr:hover { background: rgba(255,255,255,0.035); }
+
+    /* Form */
+    form .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 520px) { form .grid-2 { grid-template-columns: 1fr; } }
+
+    label { display: block; margin: 10px 0 6px; font-size: 13px; color: var(--muted); }
+    .req::after { content: " *"; color: #ff8080; }
+    input, select, button, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: #0f1730;
+      color: var(--text);
+      font: inherit;
+      outline: none;
+    }
+    input::placeholder { color: #a9b7d7; opacity: 0.7; }
+    select { appearance: none; }
+    button {
+      background: var(--accent);
+      border: 0;
+      cursor: pointer;
+      transition: box-shadow .15s ease, transform .02s ease;
+      margin-top: 12px;
+    }
+    button:hover { box-shadow: 0 0 0 4px var(--accent-weak); }
+    button:active { transform: translateY(1px); }
+    button[disabled] {
+      opacity: 0.65;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    /* JSON viewer */
+    pre {
+      background: #0f1730;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px;
+      overflow: auto;
+      font-size: 13px;
+    }
+
+    /* Helper badges */
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    /* Message area */
+    .msg { margin-top: 10px; min-height: 20px; font-size: 13px; }
+    .msg.ok { color: var(--ok); }
+    .msg.err { color: var(--danger); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Nepal Real Estate Blockchain</h1>
+    <div class="sub">Add property blocks with required fields only. Each new block is printed as full JSON in the server terminal.</div>
+  </header>
+
+  <main>
+    <!-- Left: registry + raw chain -->
+    <section class="card">
+      <div style="display:flex; align-items:center; gap:10px; justify-content:space-between;">
+        <h3>Properties</h3>
+        <span class="badge" id="chainMeta">—</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Owner</th>
+            <th>Gender</th>
+            <th>DOB</th>
+            <th>Province</th>
+            <th>District</th>
+            <th>Municipality</th>
+            <th>Ward</th>
+            <th>Kitta</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+
+      <h3 style="margin-top:14px;">Chain (Raw JSON)</h3>
+      <div style="display:flex; gap:8px; margin-bottom:8px;">
+        <button type="button" onclick="refreshAll()">Refresh</button>
+        <span class="muted">This shows exactly what <code>/chain</code> returns.</span>
+      </div>
+      <pre id="chainOut">Click Refresh to load...</pre>
+    </section>
+
+    <!-- Right: add property form -->
+    <aside class="card">
+      <h3>Add Property Block</h3>
+      <form id="form" onsubmit="submitForm(event)">
+        <label for="ownerName" class="req">Owner Name</label>
+        <input id="ownerName" name="ownerName" placeholder="e.g., Sita Rana" required />
+
+        <div class="grid-2">
+          <div>
+            <label for="ownerDob" class="req">Owner DOB (YYYY-MM-DD)</label>
+            <input id="ownerDob" name="ownerDob" placeholder="1999-06-15"
+                   pattern="\\d{4}-\\d{2}-\\d{2}" title="Use YYYY-MM-DD format" required />
+          </div>
+          <div>
+            <label for="ownerGender" class="req">Owner Gender</label>
+            <select id="ownerGender" name="ownerGender" required>
+              <option value="" disabled selected>Select…</option>
+              <option>Female</option>
+              <option>Male</option>
+              <option>Other</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label for="province" class="req">Province</label>
+            <input id="province" name="province" placeholder="Bagmati" required />
+          </div>
+          <div>
+            <label for="district" class="req">District</label>
+            <input id="district" name="district" placeholder="Kathmandu" required />
+          </div>
+        </div>
+
+        <label for="municipality" class="req">Municipality</label>
+        <input id="municipality" name="municipality" placeholder="Kathmandu Metro" required />
+
+        <div class="grid-2">
+          <div>
+            <label for="wardNo" class="req">Ward No.</label>
+            <input id="wardNo" name="wardNo" placeholder="16"
+                   pattern="\\d+" inputmode="numeric" title="Numbers only" required />
+          </div>
+          <div>
+            <label for="kittaNo" class="req">Kitta No.</label>
+            <input id="kittaNo" name="kittaNo" placeholder="0899"
+                   pattern="\\d+" inputmode="numeric" title="Numbers only (leading zeros allowed)" required />
+          </div>
+        </div>
+
+        <button id="submitBtn" type="submit">Add Block</button>
+        <div id="msg" class="msg" aria-live="polite"></div>
+      </form>
+    </aside>
+  </main>
+
+  <script>
+    const tbody = document.getElementById("tbody");
+    const chainOut = document.getElementById("chainOut");
+    const chainMeta = document.getElementById("chainMeta");
+    const form = document.getElementById("form");
+    const btn = document.getElementById("submitBtn");
+    const msg = document.getElementById("msg");
+
+    // Submit handler: validates, posts to /add-property, refreshes views
+    async function submitForm(e) {
+      e.preventDefault();
+      if (!form.reportValidity()) return;
+
+      const body = {
+        ownerName: value("ownerName"),
+        ownerDob: value("ownerDob"),
+        ownerGender: value("ownerGender"),
+        province: value("province"),
+        district: value("district"),
+        municipality: value("municipality"),
+        wardNo: value("wardNo"),
+        kittaNo: value("kittaNo")
+      };
+
+      try {
+        setBusy(true);
+        const res = await fetch("/add-property", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        });
+        const text = await res.text();
+        if (!res.ok) {
+          msg.textContent = parseErr(text);
+          msg.className = "msg err";
+        } else {
+          msg.textContent = "Block added successfully.";
+          msg.className = "msg ok";
+          form.reset();
+          document.getElementById("ownerGender").selectedIndex = 0;
+          await refreshAll();
+        }
+      } catch (err) {
+        msg.textContent = "Network or server error.";
+        msg.className = "msg err";
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    function value(id) { return document.getElementById(id).value.trim(); }
+    function setBusy(b) { btn.disabled = b; btn.textContent = b ? "Adding..." : "Add Block"; }
+    function parseErr(t) {
+      try { const j = JSON.parse(t); return j.error || t; } catch { return t; }
+    }
+
+    // Build table from /chain
+    async function refreshTable() {
+      const res = await fetch("/chain");
+      const json = await res.json();
+      const rows = [];
+      for (const block of json.chain) {
+        if (!Array.isArray(block.data)) continue;
+        for (const tx of block.data) {
+          if (tx && tx.type === "PROPERTY_RECORD") {
+            rows.push({
+              owner: tx.payload?.owner?.name || "-",
+              gender: tx.payload?.owner?.gender || "-",
+              dob: tx.payload?.owner?.dob || "-",
+              province: tx.payload?.province || "-",
+              district: tx.payload?.district || "-",
+              municipality: tx.payload?.municipality || "-",
+              wardNo: tx.payload?.wardNo || "-",
+              kittaNo: tx.payload?.kittaNo || "-"
+            });
+          }
+        }
+      }
+      tbody.innerHTML = rows.map(r => `
+        <tr>
+          <td>${escapeHtml(r.owner)}</td>
+          <td>${escapeHtml(r.gender)}</td>
+          <td>${escapeHtml(r.dob)}</td>
+          <td>${escapeHtml(r.province)}</td>
+          <td>${escapeHtml(r.district)}</td>
+          <td>${escapeHtml(r.municipality)}</td>
+          <td>${escapeHtml(r.wardNo)}</td>
+          <td>${escapeHtml(r.kittaNo)}</td>
+        </tr>
+      `).join("");
+
+      chainMeta.textContent = `Blocks: ${json.length} • Valid: ${json.valid ? "true" : "false"}`;
+    }
+
+    // Load raw chain text
+    async function refreshChain() {
+      const res = await fetch("/chain");
+      chainOut.textContent = await res.text();
+    }
+
+    async function refreshAll() {
+      await Promise.all([refreshTable(), refreshChain()]);
+    }
+
+    // Simple HTML escaping
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    // Initial load
+    refreshAll();
+  </script>
+</body>
+</html>

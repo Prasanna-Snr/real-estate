@@ -1,0 +1,8 @@
+{
+  "name": "nepal-real-state",
+  "version": "1.0.0",
+  "description": "Nepal Real Estate Blockchain: add property blocks with required fields only (owner + parcel), Merkle root, and full block JSON logging.",
+  "main": "main.js",
+  "license": "MIT",
+  "scripts": { "start": "node main.js" }
+}
